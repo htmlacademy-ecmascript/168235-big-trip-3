@@ -72,10 +72,6 @@ function sortPointsByPrice(pointA, pointB) {
   return pointB.basePrice - pointA.basePrice;
 }
 
-function updateItem(items, update) {
-  return items.map((item) => item.id === update.id ? update : item);
-}
-
 const filter = {
   [FilterType.EVERYTHING]: (points) => points,
   [FilterType.FUTURE]: (points) => points.filter(isPointFuture),
@@ -89,4 +85,4 @@ const sorting = {
   [SortType.PRICE]: (points) => [...points].sort(sortPointsByPrice),
 };
 
-export {capitalize, humanizePointDate, humanizePointTime, calcPointDuration, humanizePointDateTime, filter, sorting, updateItem};
+export {capitalize, humanizePointDate, humanizePointTime, calcPointDuration, humanizePointDateTime, filter, sorting};
