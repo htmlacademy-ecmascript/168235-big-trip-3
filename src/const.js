@@ -25,6 +25,18 @@ const SortType = {
   OFFER: 'offer'
 };
 
+const UserAction = {
+  UPDATE_POINT: 'UPDATE_POINT',
+  ADD_POINT: 'ADD_POINT',
+  DELETE_POINT: 'DELETE_POINT'
+};
+
+const UpdateType = {
+  PATCH: 'PATCH', // точечно: перерисовать одну карточку (избранное)
+  MINOR: 'MINOR', // перерисовать список (сохранение, удаление, добавление)
+  MAJOR: 'MAJOR' // перерисовать всё и сбросить сортировку (смена фильтра)
+};
+
 const BLANK_POINT = {
   dateFrom: null,
   dateTo: null,
@@ -46,4 +58,4 @@ const BLANK_DESTINATION = {
 const ROLLUP_BUTTON_CLASS = 'event__rollup-btn';
 const FAVORITE_BUTTON_CLASS = 'event__favorite-btn';
 
-export {PointType, FilterType, SortType, BLANK_POINT, BLANK_DESTINATION, ROLLUP_BUTTON_CLASS, FAVORITE_BUTTON_CLASS};
+export {PointType, FilterType, SortType, UserAction, UpdateType, BLANK_POINT, BLANK_DESTINATION, ROLLUP_BUTTON_CLASS, FAVORITE_BUTTON_CLASS};
