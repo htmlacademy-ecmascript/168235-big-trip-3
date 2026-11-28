@@ -3,26 +3,32 @@ import {render, remove} from '../framework/render.js';
 import ListEmptyView from '../view/list-empty-view.js';
 import SortView from '../view/sort-view.js';
 import PointPresenter from './point-presenter.js';
-import {sorting} from '../utils.js';
+import {sorting, filter} from '../utils.js';
 import {SortType, UserAction, UpdateType} from '../const.js';
 
 class TripPresenter {
   #container = null;
   #pointsModel = null;
+  #filterModel = null;
   #listView = new ListView();
   #sortView = null;
   #currentSortType = SortType.DAY;
   #pointPresenters = new Map();
   #listEmptyView = null;
 
-  constructor(container, pointsModel) {
+  constructor(container, pointsModel, filterModel) {
     this.#container = container;
     this.#pointsModel = pointsModel;
+    this.#filterModel = filterModel;
     this.#pointsModel.addObserver(this.#handleModelEvent);
+    this.#filterModel.addObserver(this.#handleModelEvent);
   }
 
   get points() {
-    return sorting[this.#currentSortType](this.#pointsModel.points);
+    const filterType = this.#filterModel.filter;
+    const filteredPoints = filter[filterType](this.#pointsModel.points);
+
+    return sorting[this.#currentSortType](filteredPoints);
   }
 
   init() {
@@ -51,7 +57,7 @@ class TripPresenter {
   }
 
   #renderEmptyList() {
-    this.#listEmptyView = new ListEmptyView();
+    this.#listEmptyView = new ListEmptyView({filterType: this.#filterModel.filter});
     render(this.#listEmptyView, this.#container);
   }
 
