@@ -1,5 +1,5 @@
 import ListView from '../view/list-view.js';
-import {render} from '../framework/render.js';
+import {render, remove} from '../framework/render.js';
 import ListEmptyView from '../view/list-empty-view.js';
 import SortView from '../view/sort-view.js';
 import PointPresenter from './point-presenter.js';
@@ -13,6 +13,7 @@ class TripPresenter {
   #sortView = null;
   #currentSortType = SortType.DAY;
   #pointPresenters = new Map();
+  #listEmptyView = null;
 
   constructor(container, pointsModel) {
     this.#container = container;
@@ -25,6 +26,10 @@ class TripPresenter {
   }
 
   init() {
+    this.#renderTrip();
+  }
+
+  #renderTrip() {
     if (this.points.length === 0) {
       this.#renderEmptyList();
       return;
@@ -32,16 +37,29 @@ class TripPresenter {
 
     this.#renderSort();
     render(this.#listView, this.#container);
-
     this.#renderPoints();
   }
 
+  #clearTrip({resetSortType = false} = {}) {
+    this.#clearPointList();
+    remove(this.#sortView);
+    remove(this.#listEmptyView);
+
+    if (resetSortType) {
+      this.#currentSortType = SortType.DAY;
+    }
+  }
+
   #renderEmptyList() {
-    render(new ListEmptyView(), this.#container);
+    this.#listEmptyView = new ListEmptyView();
+    render(this.#listEmptyView, this.#container);
   }
 
   #renderSort() {
-    this.#sortView = new SortView({onSortTypeChange: this.#handleSortTypeChange});
+    this.#sortView = new SortView({
+      currentSortType: this.#currentSortType,
+      onSortTypeChange: this.#handleSortTypeChange
+    });
     render(this.#sortView, this.#container);
   }
 
@@ -88,12 +106,12 @@ class TripPresenter {
         this.#pointPresenters.get(data.id).init(data);
         break;
       case UpdateType.MINOR:
-        this.#clearPointList();
-        this.#renderPoints();
+        this.#clearTrip();
+        this.#renderTrip();
         break;
       case UpdateType.MAJOR:
-        this.#clearPointList();
-        this.#renderPoints();
+        this.#clearTrip({resetSortType: true});
+        this.#renderTrip();
         break;
     }
   };
