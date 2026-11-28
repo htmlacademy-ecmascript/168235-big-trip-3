@@ -128,6 +128,7 @@ class PointEditView extends AbstractStatefulView {
   #destinations = [];
   #offers = [];
   #handleFormSubmit = null;
+  #handleDeleteClick = null;
   #handleRollupClick = null;
   #datepickerFrom = null;
   #datepickerTo = null;
@@ -137,6 +138,7 @@ class PointEditView extends AbstractStatefulView {
     destinations = [],
     offers = [],
     onFormSubmit,
+    onDeleteClick,
     onRollupClick
   }) {
     super();
@@ -144,6 +146,7 @@ class PointEditView extends AbstractStatefulView {
     this.#destinations = destinations;
     this.#offers = offers;
     this.#handleFormSubmit = onFormSubmit;
+    this.#handleDeleteClick = onDeleteClick;
     this.#handleRollupClick = onRollupClick;
     this._restoreHandlers();
   }
@@ -183,6 +186,8 @@ class PointEditView extends AbstractStatefulView {
       .addEventListener('change', this.#destinationChangeHandler);
     this.element.querySelector('form')
       .addEventListener('submit', this.#formSubmitHandler);
+    this.element.querySelector('.event__reset-btn')
+      .addEventListener('click', this.#deleteClickHandler);
 
     const rollupButton = this.element.querySelector(`.${ROLLUP_BUTTON_CLASS}`);
     if (rollupButton) {
@@ -232,6 +237,11 @@ class PointEditView extends AbstractStatefulView {
   #formSubmitHandler = (event) => {
     event.preventDefault();
     this.#handleFormSubmit(PointEditView.parseStateToPoint(this._state));
+  };
+
+  #deleteClickHandler = (event) => {
+    event.preventDefault();
+    this.#handleDeleteClick(PointEditView.parseStateToPoint(this._state));
   };
 
   #rollupClickHandler = (event) => {

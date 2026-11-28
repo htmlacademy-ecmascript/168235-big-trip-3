@@ -51,6 +51,7 @@ class PointPresenter {
       destinations,
       offers,
       onFormSubmit: this.#handleFormSubmit,
+      onDeleteClick: this.#handleDeleteClick,
       onRollupClick: this.#handleRollupClick
     });
 
@@ -112,6 +113,10 @@ class PointPresenter {
   #handleFormSubmit = (point) => {
     this.#replaceFormToPoint();
     this.#handleDataChange(UserAction.UPDATE_POINT, UpdateType.MINOR, point);
+  };
+
+  #handleDeleteClick = (point) => {
+    this.#handleDataChange(UserAction.DELETE_POINT, UpdateType.MINOR, point);
   };
 
   #handleRollupClick = () => {
