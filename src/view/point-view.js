@@ -1,5 +1,5 @@
 import AbstractView from '../framework/view/abstract-view.js';
-import {humanizePointDate, humanizePointTime, calcPointDuration} from '../utils.js';
+import {formatMachineDateTime, humanizePointDate, humanizePointTime, calcPointDuration} from '../utils.js';
 import {ROLLUP_BUTTON_CLASS, FAVORITE_BUTTON_CLASS} from '../const.js';
 
 function createOfferTemplate(offer) {
@@ -16,16 +16,16 @@ function createPointTemplate({point, destination, selectedOffers}) {
   const offersTemplate = selectedOffers.map(createOfferTemplate).join('');
   return /* HTML */ `<li class="trip-events__item">
               <div class="event">
-                <time class="event__date" datetime="${dateFrom}">${humanizePointDate(dateFrom)}</time>
+                <time class="event__date" datetime="${formatMachineDateTime(dateFrom)}">${humanizePointDate(dateFrom)}</time>
                 <div class="event__type">
                   <img class="event__type-icon" width="42" height="42" src="img/icons/${type}.png" alt="Event type icon">
                 </div>
                 <h3 class="event__title">${type} ${destination.name}</h3>
                 <div class="event__schedule">
                   <p class="event__time">
-                    <time class="event__start-time" datetime="${dateFrom}">${humanizePointTime(dateFrom)}</time>
+                    <time class="event__start-time" datetime="${formatMachineDateTime(dateFrom)}">${humanizePointTime(dateFrom)}</time>
                     &mdash;
-                    <time class="event__end-time" datetime="${dateTo}">${humanizePointTime(dateTo)}</time>
+                    <time class="event__end-time" datetime="${formatMachineDateTime(dateTo)}">${humanizePointTime(dateTo)}</time>
                   </p>
                   <p class="event__duration">${calcPointDuration(dateFrom, dateTo)}</p>
                 </div>

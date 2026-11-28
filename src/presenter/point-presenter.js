@@ -109,8 +109,9 @@ class PointPresenter {
     this.#replacePointToForm();
   };
 
-  #handleFormSubmit = () => {
+  #handleFormSubmit = (point) => {
     this.#replaceFormToPoint();
+    this.#handleDataChange(UserAction.UPDATE_POINT, UpdateType.MINOR, point);
   };
 
   #handleRollupClick = () => {

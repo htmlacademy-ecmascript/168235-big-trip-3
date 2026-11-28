@@ -231,7 +231,7 @@ class PointEditView extends AbstractStatefulView {
 
   #formSubmitHandler = (event) => {
     event.preventDefault();
-    this.#handleFormSubmit();
+    this.#handleFormSubmit(PointEditView.parseStateToPoint(this._state));
   };
 
   #rollupClickHandler = (event) => {
@@ -254,6 +254,10 @@ class PointEditView extends AbstractStatefulView {
 
   static parsePointToState(point) {
     return {...point};
+  }
+
+  static parseStateToPoint(state) {
+    return {...state};
   }
 }
 
