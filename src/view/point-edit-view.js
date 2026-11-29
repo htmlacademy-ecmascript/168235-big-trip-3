@@ -90,7 +90,7 @@ function createPointEditTemplate({
                     <label class="event__label  event__type-output" for="event-destination-${formId}">
                       ${point.type}
                     </label>
-                    <input class="event__input  event__input--destination" id="event-destination-${formId}" type="text" name="event-destination" value="${destination.name}" list="destination-list-${formId}">
+                    <input class="event__input  event__input--destination" id="event-destination-${formId}" type="text" name="event-destination" value="${destination.name}" list="destination-list-${formId}" required>
                     <datalist id="destination-list-${formId}">
                       ${destinationsTemplate}
                     </datalist>
@@ -184,6 +184,8 @@ class PointEditView extends AbstractStatefulView {
       .addEventListener('change', this.#typeChangeHandler);
     this.element.querySelector('.event__input--destination')
       .addEventListener('change', this.#destinationChangeHandler);
+    this.element.querySelector('.event__input--price')
+      .addEventListener('input', this.#priceInputHandler);
     this.element.querySelector('form')
       .addEventListener('submit', this.#formSubmitHandler);
     this.element.querySelector('.event__reset-btn')
@@ -192,6 +194,11 @@ class PointEditView extends AbstractStatefulView {
     const rollupButton = this.element.querySelector(`.${ROLLUP_BUTTON_CLASS}`);
     if (rollupButton) {
       rollupButton.addEventListener('click', this.#rollupClickHandler);
+    }
+
+    const offersElement = this.element.querySelector('.event__available-offers');
+    if (offersElement) {
+      offersElement.addEventListener('change', this.#offersChangeHandler);
     }
   }
 
@@ -226,12 +233,24 @@ class PointEditView extends AbstractStatefulView {
     const selectedDestination = this.#destinations.find((item) => item.name === event.target.value);
 
     if (!selectedDestination) {
+      const currentDestination = this.#destinations.find((item) => item.id === this._state.destination);
+      event.target.value = currentDestination?.name ?? '';
       return;
     }
 
     this.updateElement({
       destination: selectedDestination.id
     });
+  };
+
+  #priceInputHandler = (event) => {
+    event.target.value = event.target.value.replace(/\D/g, '');
+    this._setState({basePrice: Number(event.target.value)});
+  };
+
+  #offersChangeHandler = () => {
+    const checkedOffers = this.element.querySelectorAll('.event__offer-checkbox:checked');
+    this._setState({offers: [...checkedOffers].map((input) => input.value)});
   };
 
   #formSubmitHandler = (event) => {
