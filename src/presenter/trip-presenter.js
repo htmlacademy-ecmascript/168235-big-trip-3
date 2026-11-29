@@ -3,23 +3,35 @@ import {render, remove} from '../framework/render.js';
 import ListEmptyView from '../view/list-empty-view.js';
 import SortView from '../view/sort-view.js';
 import PointPresenter from './point-presenter.js';
+import NewPointPresenter from './new-point-presenter.js';
 import {sorting, filter} from '../utils.js';
-import {SortType, UserAction, UpdateType} from '../const.js';
+import {FilterType, SortType, UserAction, UpdateType} from '../const.js';
 
 class TripPresenter {
   #container = null;
   #pointsModel = null;
   #filterModel = null;
+  #newPointPresenter = null;
   #listView = new ListView();
   #sortView = null;
   #currentSortType = SortType.DAY;
   #pointPresenters = new Map();
   #listEmptyView = null;
+  #handleNewPointDestroy = null;
 
-  constructor(container, pointsModel, filterModel) {
+  constructor({container, pointsModel, filterModel, onNewPointDestroy}) {
     this.#container = container;
     this.#pointsModel = pointsModel;
     this.#filterModel = filterModel;
+    this.#handleNewPointDestroy = onNewPointDestroy;
+
+    this.#newPointPresenter = new NewPointPresenter({
+      pointListContainer: this.#listView.element,
+      pointsModel,
+      onDataChange: this.#handleViewAction,
+      onDestroy: this.#handleNewPointFormClose
+    });
+
     this.#pointsModel.addObserver(this.#handleModelEvent);
     this.#filterModel.addObserver(this.#handleModelEvent);
   }
@@ -35,6 +47,14 @@ class TripPresenter {
     this.#renderTrip();
   }
 
+  createPoint() {
+    this.#currentSortType = SortType.DAY;
+    this.#filterModel.setFilter(UpdateType.MAJOR, FilterType.EVERYTHING);
+    remove(this.#listEmptyView);
+    render(this.#listView, this.#container);
+    this.#newPointPresenter.init();
+  }
+
   #renderTrip() {
     if (this.points.length === 0) {
       this.#renderEmptyList();
@@ -47,6 +67,7 @@ class TripPresenter {
   }
 
   #clearTrip({resetSortType = false} = {}) {
+    this.#newPointPresenter.destroy();
     this.#clearPointList();
     remove(this.#sortView);
     remove(this.#listEmptyView);
@@ -123,6 +144,7 @@ class TripPresenter {
   };
 
   #handleModeChange = () => {
+    this.#newPointPresenter.destroy();
     this.#pointPresenters.forEach((presenter) => presenter.resetView());
   };
 
@@ -135,6 +157,15 @@ class TripPresenter {
     this.#clearPointList();
     this.#renderPoints();
   };
+
+  #handleNewPointFormClose = () => {
+    this.#handleNewPointDestroy();
+
+    if (this.points.length === 0) {
+      this.#renderEmptyList();
+    }
+  };
+
 }
 
 export default TripPresenter;
