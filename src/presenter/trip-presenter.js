@@ -7,10 +7,15 @@ import PointPresenter from './point-presenter.js';
 import NewPointPresenter from './new-point-presenter.js';
 import {sorting, filter} from '../utils.js';
 import {FilterType, SortType, UserAction, UpdateType} from '../const.js';
+import UiBlocker from '../framework/ui-blocker/ui-blocker.js';
 
 const Message = {
   LOADING: 'Loading...',
   FAILED_LOAD: 'Failed to load latest route information'
+};
+const TimeLimit = {
+  LOWER_LIMIT: 350,
+  UPPER_LIMIT: 1000
 };
 
 class TripPresenter {
@@ -27,6 +32,11 @@ class TripPresenter {
   #pointPresenters = new Map();
   #listEmptyView = null;
   #handleNewPointDestroy = null;
+
+  #uiBlocker = new UiBlocker({
+    lowerLimit: TimeLimit.LOWER_LIMIT,
+    upperLimit: TimeLimit.UPPER_LIMIT
+  });
 
   constructor({container, pointsModel, filterModel, onNewPointDestroy}) {
     this.#container = container;
@@ -138,6 +148,8 @@ class TripPresenter {
   }
 
   #handleViewAction = async (actionType, updateType, update) => {
+    this.#uiBlocker.block();
+
     switch (actionType) {
       case UserAction.UPDATE_POINT:
         this.#pointPresenters.get(update.id).setSaving();
@@ -164,6 +176,8 @@ class TripPresenter {
         }
         break;
     }
+
+    this.#uiBlocker.unblock();
   };
 
   #handleModelEvent = (updateType, data) => {
