@@ -32,9 +32,10 @@ const UserAction = {
 };
 
 const UpdateType = {
-  PATCH: 'PATCH', // точечно: перерисовать одну карточку (избранное)
-  MINOR: 'MINOR', // перерисовать список (сохранение, удаление, добавление)
-  MAJOR: 'MAJOR' // перерисовать всё и сбросить сортировку (смена фильтра)
+  PATCH: 'PATCH',
+  MINOR: 'MINOR',
+  MAJOR: 'MAJOR',
+  INIT: 'INIT'
 };
 
 const BLANK_POINT = {
