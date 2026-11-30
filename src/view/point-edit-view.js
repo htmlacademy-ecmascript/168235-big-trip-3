@@ -42,7 +42,7 @@ function createOfferEditTemplate(offer, point, formId, isDisabled) {
 
 function createTypeTemplate(type, point, formId) {
   const isChecked = point.type === type;
-  const typeInputId = `event-type-${formId}-${type}`;
+  const typeInputId = `event-type-${type}-${formId}`;
   return /* HTML */ `<div class="event__type-item">
             <input id="${typeInputId}" class="event__type-input  visually-hidden" type="radio" name="event-type" value="${type}" ${isChecked ? 'checked' : ''}>
             <label class="event__type-label  event__type-label--${type}" for="${typeInputId}">${capitalize(type)}</label>
@@ -63,6 +63,11 @@ function createPointEditTemplate({
   const typesTemplate = Object.values(PointType).map((type) => createTypeTemplate(type, point, formId)).join('');
   const destinationsTemplate = destinations.map((city) => `<option value="${he.encode(city.name)}"></option>`).join('');
   const picturesTemplate = destination.pictures.map((picture) => `<img class="event__photo" src="${he.encode(picture.src)}" alt="${he.encode(picture.description)}">`).join('');
+  const photosContainerTemplate = destination.pictures.length > 0 ? /* HTML */`<div class="event__photos-container">
+      <div class="event__photos-tape">
+        ${picturesTemplate}
+      </div>
+    </div>` : '';
   const offersSectionTemplate = availableOffers.length > 0 ? /* HTML */ `
   <section class="event__section  event__section--offers">
     <h3 class="event__section-title  event__section-title--offers">Offers</h3>
@@ -76,11 +81,7 @@ function createPointEditTemplate({
   <section class="event__section  event__section--destination">
     <h3 class="event__section-title  event__section-title--destination">Destination</h3>
     <p class="event__destination-description">${he.encode(destination.description)}</p>
-    <div class="event__photos-container">
-      <div class="event__photos-tape">
-        ${picturesTemplate}
-      </div>
-    </div>
+    ${photosContainerTemplate}
   </section>` : '';
   const detailsTemplate = offersSectionTemplate || destinationSectionTemplate
     ? `<section class="event__details">
@@ -137,7 +138,7 @@ function createPointEditTemplate({
                   </div>
 
                   <button class="event__save-btn  btn  btn--blue" type="submit" ${isDisabled ? 'disabled' : ''}>${isSaving ? ButtonText.SAVING : ButtonText.SAVE}</button>
-                  <button class="event__reset-btn" type="reset" ${isDisabled ? 'disabled' : ''}>${resetButtonText}</button>
+                  <button class="event__reset-btn" type="reset">${resetButtonText}</button>
                   ${rollupButtonTemplate}
                 </header>
                 ${detailsTemplate}
