@@ -1,8 +1,9 @@
 import ApiService from './framework/api-service.js';
 
 const Method = {
-  GET: 'GET',
-  PUT: 'PUT'
+  POST: 'POST',
+  PUT: 'PUT',
+  DELETE: 'DELETE'
 };
 
 const Url = {
@@ -36,6 +37,27 @@ class PointsApiService extends ApiService {
     });
 
     return ApiService.parseResponse(response);
+  }
+
+  async addPoint(point) {
+    const adaptedPoint = this.#adaptToServer(point);
+    delete adaptedPoint.id;
+
+    const response = await this._load({
+      url: Url.POINTS,
+      method: Method.POST,
+      body: JSON.stringify(adaptedPoint),
+      headers: new Headers({'Content-Type': 'application/json'})
+    });
+
+    return ApiService.parseResponse(response);
+  }
+
+  async deletePoint(point) {
+    await this._load({
+      url: `${Url.POINTS}/${point.id}`,
+      method: Method.DELETE
+    });
   }
 
   #adaptToServer(point) {
