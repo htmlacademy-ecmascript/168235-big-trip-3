@@ -4,7 +4,7 @@ import FilterModel from './model/filter-model.js';
 import FilterPresenter from './presenter/filter-presenter.js';
 import PointsApiService from './points-api-service.js';
 
-const AUTHORIZATION = `Basic ${Math.random().toString(36).slice(2)}`;
+const AUTHORIZATION = 'Basic k1x2m34q8pw56';
 const END_POINT = 'https://24.objects.htmlacademy.pro/big-trip';
 
 const filtersContainerElement = document.querySelector('.trip-controls__filters');
