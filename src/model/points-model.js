@@ -1,14 +1,16 @@
-import {pickRandomPoints} from '../mock/points.js';
-import {MOCK_DESTINATIONS} from '../mock/destinations.js';
-import {MOCK_OFFERS} from '../mock/offers.js';
 import Observable from '../framework/observable.js';
-
-const POINT_COUNT = 3;
+import {UpdateType} from '../const.js';
 
 class PointsModel extends Observable {
-  #points = pickRandomPoints(POINT_COUNT);
-  #destinations = MOCK_DESTINATIONS;
-  #offers = MOCK_OFFERS;
+  #pointsApiService = null;
+  #points = [];
+  #destinations = [];
+  #offers = [];
+
+  constructor({pointsApiService}) {
+    super();
+    this.#pointsApiService = pointsApiService;
+  }
 
   get points() {
     return this.#points;
@@ -22,20 +24,47 @@ class PointsModel extends Observable {
     return this.#offers;
   }
 
-  updatePoint(updateType, update) {
+  async init() {
+    try {
+      const [points, destinations, offers] = await Promise.all([
+        this.#pointsApiService.points,
+        this.#pointsApiService.destinations,
+        this.#pointsApiService.offers
+      ]);
+
+      this.#points = points.map(this.#adaptToClient);
+      this.#destinations = destinations;
+      this.#offers = offers;
+      this._notify(UpdateType.INIT, {isLoadFailed: false});
+    } catch (error) {
+      this.#points = [];
+      this.#destinations = [];
+      this.#offers = [];
+      this._notify(UpdateType.INIT, {isLoadFailed: true});
+    }
+  }
+
+  async updatePoint(updateType, update) {
     const index = this.#points.findIndex((point) => point.id === update.id);
 
     if (index === -1) {
       throw new Error('Can\'t update unexisting point');
     }
 
-    this.#points = [
-      ...this.#points.slice(0, index),
-      update,
-      ...this.#points.slice(index + 1),
-    ];
+    try {
+      const response = await this.#pointsApiService.updatePoint(update);
+      const updatedPoint = this.#adaptToClient(response);
 
-    this._notify(updateType, update);
+      this.#points = [
+        ...this.#points.slice(0, index),
+        updatedPoint,
+        ...this.#points.slice(index + 1)
+      ];
+
+      this._notify(updateType, updatedPoint);
+    } catch (error) {
+      throw new Error('Can\'t update point');
+    }
   }
 
   addPoint(updateType, update) {
@@ -70,6 +99,23 @@ class PointsModel extends Observable {
     const offerGroup = this.#offers.find((group) => group.type === type);
 
     return offerGroup ? offerGroup.offers : [];
+  }
+
+  #adaptToClient(point) {
+    const adaptedPoint = {
+      ...point,
+      basePrice: point['base_price'],
+      dateFrom: point['date_from'],
+      dateTo: point['date_to'],
+      isFavorite: point['is_favorite']
+    };
+
+    delete adaptedPoint['base_price'];
+    delete adaptedPoint['date_from'];
+    delete adaptedPoint['date_to'];
+    delete adaptedPoint['is_favorite'];
+
+    return adaptedPoint;
   }
 }
 

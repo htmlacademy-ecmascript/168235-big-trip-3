@@ -2,12 +2,21 @@ import ListView from '../view/list-view.js';
 import {render, remove} from '../framework/render.js';
 import ListEmptyView from '../view/list-empty-view.js';
 import SortView from '../view/sort-view.js';
+import MessageView from '../view/message-view.js';
 import PointPresenter from './point-presenter.js';
 import NewPointPresenter from './new-point-presenter.js';
 import {sorting, filter} from '../utils.js';
 import {FilterType, SortType, UserAction, UpdateType} from '../const.js';
 
+const Message = {
+  LOADING: 'Loading...',
+  FAILED_LOAD: 'Failed to load latest route information'
+};
+
 class TripPresenter {
+  #messageView = null;
+  #isLoading = true;
+  #isLoadFailed = false;
   #container = null;
   #pointsModel = null;
   #filterModel = null;
@@ -56,6 +65,16 @@ class TripPresenter {
   }
 
   #renderTrip() {
+    if (this.#isLoading) {
+      this.#renderMessage(Message.LOADING);
+      return;
+    }
+
+    if (this.#isLoadFailed) {
+      this.#renderMessage(Message.FAILED_LOAD);
+      return;
+    }
+
     if (this.points.length === 0) {
       this.#renderEmptyList();
       return;
@@ -80,6 +99,11 @@ class TripPresenter {
   #renderEmptyList() {
     this.#listEmptyView = new ListEmptyView({filterType: this.#filterModel.filter});
     render(this.#listEmptyView, this.#container);
+  }
+
+  #renderMessage(message) {
+    this.#messageView = new MessageView({message});
+    render(this.#messageView, this.#container);
   }
 
   #renderSort() {
@@ -138,6 +162,12 @@ class TripPresenter {
         break;
       case UpdateType.MAJOR:
         this.#clearTrip({resetSortType: true});
+        this.#renderTrip();
+        break;
+      case UpdateType.INIT:
+        this.#isLoading = false;
+        this.#isLoadFailed = data.isLoadFailed;
+        remove(this.#messageView);
         this.#renderTrip();
         break;
     }
