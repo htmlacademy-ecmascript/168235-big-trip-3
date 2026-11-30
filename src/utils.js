@@ -6,8 +6,13 @@ const TIME_FORMAT = 'HH:mm';
 const MINUTES_IN_HOUR = 60;
 const HOURS_IN_DAY = 24;
 const DATE_TIME_FORMAT = 'DD/MM/YY HH:mm';
+const MACHINE_DATE_TIME_FORMAT = 'YYYY-MM-DDTHH:mm';
 const DURATION_PART_LENGTH = 2;
 const DURATION_PART_PAD_SYMBOL = '0';
+
+function formatMachineDateTime(date) {
+  return date ? dayjs(date).format(MACHINE_DATE_TIME_FORMAT) : '';
+}
 
 function capitalize(text) {
   return text.charAt(0).toUpperCase() + text.slice(1);
@@ -72,10 +77,6 @@ function sortPointsByPrice(pointA, pointB) {
   return pointB.basePrice - pointA.basePrice;
 }
 
-function updateItem(items, update) {
-  return items.map((item) => item.id === update.id ? update : item);
-}
-
 const filter = {
   [FilterType.EVERYTHING]: (points) => points,
   [FilterType.FUTURE]: (points) => points.filter(isPointFuture),
@@ -89,4 +90,4 @@ const sorting = {
   [SortType.PRICE]: (points) => [...points].sort(sortPointsByPrice),
 };
 
-export {capitalize, humanizePointDate, humanizePointTime, calcPointDuration, humanizePointDateTime, filter, sorting, updateItem};
+export {formatMachineDateTime, capitalize, humanizePointDate, humanizePointTime, calcPointDuration, humanizePointDateTime, filter, sorting};

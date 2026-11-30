@@ -1,56 +1,97 @@
 import ListView from '../view/list-view.js';
-import {render} from '../framework/render.js';
+import {render, remove} from '../framework/render.js';
 import ListEmptyView from '../view/list-empty-view.js';
 import SortView from '../view/sort-view.js';
 import PointPresenter from './point-presenter.js';
-import {updateItem, sorting} from '../utils.js';
-import {SortType} from '../const.js';
+import NewPointPresenter from './new-point-presenter.js';
+import {sorting, filter} from '../utils.js';
+import {FilterType, SortType, UserAction, UpdateType} from '../const.js';
 
 class TripPresenter {
   #container = null;
   #pointsModel = null;
-  #points = [];
+  #filterModel = null;
+  #newPointPresenter = null;
   #listView = new ListView();
   #sortView = null;
   #currentSortType = SortType.DAY;
   #pointPresenters = new Map();
+  #listEmptyView = null;
+  #handleNewPointDestroy = null;
 
-  constructor(container, pointsModel) {
+  constructor({container, pointsModel, filterModel, onNewPointDestroy}) {
     this.#container = container;
     this.#pointsModel = pointsModel;
+    this.#filterModel = filterModel;
+    this.#handleNewPointDestroy = onNewPointDestroy;
+
+    this.#newPointPresenter = new NewPointPresenter({
+      pointListContainer: this.#listView.element,
+      pointsModel,
+      onDataChange: this.#handleViewAction,
+      onDestroy: this.#handleNewPointFormClose
+    });
+
+    this.#pointsModel.addObserver(this.#handleModelEvent);
+    this.#filterModel.addObserver(this.#handleModelEvent);
+  }
+
+  get points() {
+    const filterType = this.#filterModel.filter;
+    const filteredPoints = filter[filterType](this.#pointsModel.points);
+
+    return sorting[this.#currentSortType](filteredPoints);
   }
 
   init() {
-    this.#points = [...this.#pointsModel.points];
+    this.#renderTrip();
+  }
 
-    if (this.#points.length === 0) {
+  createPoint() {
+    this.#currentSortType = SortType.DAY;
+    this.#filterModel.setFilter(UpdateType.MAJOR, FilterType.EVERYTHING);
+    remove(this.#listEmptyView);
+    render(this.#listView, this.#container);
+    this.#newPointPresenter.init();
+  }
+
+  #renderTrip() {
+    if (this.points.length === 0) {
       this.#renderEmptyList();
       return;
     }
 
-    this.#sortPoints(this.#currentSortType);
     this.#renderSort();
     render(this.#listView, this.#container);
-
     this.#renderPoints();
   }
 
-  #renderEmptyList() {
-    render(new ListEmptyView(), this.#container);
+  #clearTrip({resetSortType = false} = {}) {
+    this.#newPointPresenter.destroy();
+    this.#clearPointList();
+    remove(this.#sortView);
+    remove(this.#listEmptyView);
+
+    if (resetSortType) {
+      this.#currentSortType = SortType.DAY;
+    }
   }
 
-  #sortPoints(sortType) {
-    this.#currentSortType = sortType;
-    this.#points = sorting[sortType](this.#points);
+  #renderEmptyList() {
+    this.#listEmptyView = new ListEmptyView({filterType: this.#filterModel.filter});
+    render(this.#listEmptyView, this.#container);
   }
 
   #renderSort() {
-    this.#sortView = new SortView({onSortTypeChange: this.#handleSortTypeChange});
+    this.#sortView = new SortView({
+      currentSortType: this.#currentSortType,
+      onSortTypeChange: this.#handleSortTypeChange
+    });
     render(this.#sortView, this.#container);
   }
 
   #renderPoints() {
-    this.#points.forEach((point) => {
+    this.points.forEach((point) => {
       this.#renderPoint(point);
     });
   }
@@ -59,7 +100,7 @@ class TripPresenter {
     const pointPresenter = new PointPresenter({
       pointListContainer: this.#listView.element,
       pointsModel: this.#pointsModel,
-      onDataChange: this.#handlePointChange,
+      onDataChange: this.#handleViewAction,
       onModeChange: this.#handleModeChange
     });
 
@@ -72,12 +113,38 @@ class TripPresenter {
     this.#pointPresenters.clear();
   }
 
-  #handlePointChange = (updatedPoint) => {
-    this.#points = updateItem(this.#points, updatedPoint);
-    this.#pointPresenters.get(updatedPoint.id).init(updatedPoint);
+  #handleViewAction = (actionType, updateType, update) => {
+    switch (actionType) {
+      case UserAction.UPDATE_POINT:
+        this.#pointsModel.updatePoint(updateType, update);
+        break;
+      case UserAction.ADD_POINT:
+        this.#pointsModel.addPoint(updateType, update);
+        break;
+      case UserAction.DELETE_POINT:
+        this.#pointsModel.deletePoint(updateType, update);
+        break;
+    }
+  };
+
+  #handleModelEvent = (updateType, data) => {
+    switch (updateType) {
+      case UpdateType.PATCH:
+        this.#pointPresenters.get(data.id).init(data);
+        break;
+      case UpdateType.MINOR:
+        this.#clearTrip();
+        this.#renderTrip();
+        break;
+      case UpdateType.MAJOR:
+        this.#clearTrip({resetSortType: true});
+        this.#renderTrip();
+        break;
+    }
   };
 
   #handleModeChange = () => {
+    this.#newPointPresenter.destroy();
     this.#pointPresenters.forEach((presenter) => presenter.resetView());
   };
 
@@ -86,10 +153,19 @@ class TripPresenter {
       return;
     }
 
-    this.#sortPoints(sortType);
+    this.#currentSortType = sortType;
     this.#clearPointList();
     this.#renderPoints();
   };
+
+  #handleNewPointFormClose = () => {
+    this.#handleNewPointDestroy();
+
+    if (this.points.length === 0) {
+      this.#renderEmptyList();
+    }
+  };
+
 }
 
 export default TripPresenter;
