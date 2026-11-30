@@ -10,11 +10,27 @@ const DATEPICKER_OPTIONS = {
   'time_24hr': true,
 };
 
-function createOfferEditTemplate(offer, point, formId) {
+const ButtonText = {
+  SAVE: 'Save',
+  SAVING: 'Saving...',
+  DELETE: 'Delete',
+  DELETING: 'Deleting...',
+  CANCEL: 'Cancel'
+};
+
+function getResetButtonText(isNewPoint, isDeleting) {
+  if (isNewPoint) {
+    return ButtonText.CANCEL;
+  }
+
+  return isDeleting ? ButtonText.DELETING : ButtonText.DELETE;
+}
+
+function createOfferEditTemplate(offer, point, formId, isDisabled) {
   const isChecked = point.offers.includes(offer.id);
   const offerInputId = `event-offer-${formId}-${offer.id}`;
   return /* HTML */ `<div class="event__offer-selector">
-            <input class="event__offer-checkbox  visually-hidden" id="${offerInputId}" type="checkbox" name="event-offer" ${isChecked ? 'checked' : ''} value="${offer.id}">
+            <input class="event__offer-checkbox  visually-hidden" id="${offerInputId}" type="checkbox" name="event-offer" ${isChecked ? 'checked' : ''} ${isDisabled ? 'disabled' : ''} value="${offer.id}">
             <label class="event__offer-label" for="${offerInputId}">
               <span class="event__offer-title">${offer.title}</span>
                 &plus;&euro;&nbsp;
@@ -41,7 +57,8 @@ function createPointEditTemplate({
   const availableOffers = offers.find((item) => item.type === point.type)?.offers ?? [];
   const isNewPoint = point.id === null;
   const formId = isNewPoint ? 'new' : point.id;
-  const offersTemplate = availableOffers.map((offer) => createOfferEditTemplate(offer, point, formId)).join('');
+  const {isDisabled, isSaving, isDeleting} = point;
+  const offersTemplate = availableOffers.map((offer) => createOfferEditTemplate(offer, point, formId, isDisabled)).join('');
   const typesTemplate = Object.values(PointType).map((type) => createTypeTemplate(type, point, formId)).join('');
   const destinationsTemplate = destinations.map((city) => `<option value="${city.name}"></option>`).join('');
   const picturesTemplate = destination.pictures.map((picture) => `<img class="event__photo" src="${picture.src}" alt="${picture.description}">`).join('');
@@ -64,7 +81,7 @@ function createPointEditTemplate({
       </div>
     </div>
   </section>` : '';
-  const resetButtonText = isNewPoint ? 'Cancel' : 'Delete';
+  const resetButtonText = getResetButtonText(isNewPoint, isDeleting);
   const rollupButtonTemplate = isNewPoint ? '' : /* HTML */ `<button class="${ROLLUP_BUTTON_CLASS}" type="button">
                     <span class="visually-hidden">Open event</span>
                   </button>`;
@@ -76,7 +93,7 @@ function createPointEditTemplate({
                       <span class="visually-hidden">Choose event type</span>
                       <img class="event__type-icon" width="17" height="17" src="img/icons/${point.type}.png" alt="Event type icon">
                     </label>
-                    <input class="event__type-toggle  visually-hidden" id="event-type-toggle-${formId}" type="checkbox">
+                    <input class="event__type-toggle  visually-hidden" id="event-type-toggle-${formId}" type="checkbox" ${isDisabled ? 'disabled' : ''}>
 
                     <div class="event__type-list">
                       <fieldset class="event__type-group">
@@ -90,7 +107,7 @@ function createPointEditTemplate({
                     <label class="event__label  event__type-output" for="event-destination-${formId}">
                       ${point.type}
                     </label>
-                    <input class="event__input  event__input--destination" id="event-destination-${formId}" type="text" name="event-destination" value="${destination.name}" list="destination-list-${formId}" required>
+                    <input class="event__input  event__input--destination" id="event-destination-${formId}" type="text" name="event-destination" value="${destination.name}" list="destination-list-${formId}" required ${isDisabled ? 'disabled' : ''}>
                     <datalist id="destination-list-${formId}">
                       ${destinationsTemplate}
                     </datalist>
@@ -98,10 +115,10 @@ function createPointEditTemplate({
 
                   <div class="event__field-group  event__field-group--time">
                     <label class="visually-hidden" for="event-start-time-${formId}">From</label>
-                    <input class="event__input  event__input--time" id="event-start-time-${formId}" type="text" name="event-start-time" value="${humanizePointDateTime(point.dateFrom)}">
+                    <input class="event__input  event__input--time" id="event-start-time-${formId}" type="text" name="event-start-time" value="${humanizePointDateTime(point.dateFrom)}" ${isDisabled ? 'disabled' : ''}>
                     &mdash;
                     <label class="visually-hidden" for="event-end-time-${formId}">To</label>
-                    <input class="event__input  event__input--time" id="event-end-time-${formId}" type="text" name="event-end-time" value="${humanizePointDateTime(point.dateTo)}">
+                    <input class="event__input  event__input--time" id="event-end-time-${formId}" type="text" name="event-end-time" value="${humanizePointDateTime(point.dateTo)}" ${isDisabled ? 'disabled' : ''}>
                   </div>
 
                   <div class="event__field-group  event__field-group--price">
@@ -109,11 +126,11 @@ function createPointEditTemplate({
                       <span class="visually-hidden">Price</span>
                       &euro;
                     </label>
-                    <input class="event__input  event__input--price" id="event-price-${formId}" type="text" name="event-price" value="${point.basePrice}">
+                    <input class="event__input  event__input--price" id="event-price-${formId}" type="text" name="event-price" value="${point.basePrice}" ${isDisabled ? 'disabled' : ''}>
                   </div>
 
-                  <button class="event__save-btn  btn  btn--blue" type="submit">Save</button>
-                  <button class="event__reset-btn" type="reset">${resetButtonText}</button>
+                  <button class="event__save-btn  btn  btn--blue" type="submit" ${isDisabled ? 'disabled' : ''}>${isSaving ? ButtonText.SAVING : ButtonText.SAVE}</button>
+                  <button class="event__reset-btn" type="reset" ${isDisabled ? 'disabled' : ''}>${resetButtonText}</button>
                   ${rollupButtonTemplate}
                 </header>
                 <section class="event__details">
@@ -282,11 +299,22 @@ class PointEditView extends AbstractStatefulView {
   };
 
   static parsePointToState(point) {
-    return {...point};
+    return {
+      ...point,
+      isDisabled: false,
+      isSaving: false,
+      isDeleting: false
+    };
   }
 
   static parseStateToPoint(state) {
-    return {...state};
+    const point = {...state};
+
+    delete point.isDisabled;
+    delete point.isSaving;
+    delete point.isDeleting;
+
+    return point;
   }
 }
 
