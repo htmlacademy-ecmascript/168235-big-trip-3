@@ -126,7 +126,7 @@ function createPointEditTemplate({
                       <span class="visually-hidden">Price</span>
                       &euro;
                     </label>
-                    <input class="event__input  event__input--price" id="event-price-${formId}" type="text" name="event-price" value="${point.basePrice}" ${isDisabled ? 'disabled' : ''}>
+                    <input class="event__input  event__input--price" id="event-price-${formId}" type="text" name="event-price" value="${point.basePrice}" required pattern="[1-9][0-9]*" ${isDisabled ? 'disabled' : ''}>
                   </div>
 
                   <button class="event__save-btn  btn  btn--blue" type="submit" ${isDisabled ? 'disabled' : ''}>${isSaving ? ButtonText.SAVING : ButtonText.SAVE}</button>
@@ -272,6 +272,12 @@ class PointEditView extends AbstractStatefulView {
 
   #formSubmitHandler = (event) => {
     event.preventDefault();
+
+    if (!this._state.dateFrom || !this._state.dateTo) {
+      this.shake();
+      return;
+    }
+
     this.#handleFormSubmit(PointEditView.parseStateToPoint(this._state));
   };
 
