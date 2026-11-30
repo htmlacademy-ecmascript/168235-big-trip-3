@@ -3,6 +3,7 @@ import {humanizePointDateTime, capitalize} from '../utils.js';
 import {PointType, BLANK_POINT, BLANK_DESTINATION, ROLLUP_BUTTON_CLASS} from '../const.js';
 import flatpickr from 'flatpickr';
 import 'flatpickr/dist/flatpickr.min.css';
+import he from 'he';
 
 const DATEPICKER_OPTIONS = {
   dateFormat: 'd/m/y H:i',
@@ -32,7 +33,7 @@ function createOfferEditTemplate(offer, point, formId, isDisabled) {
   return /* HTML */ `<div class="event__offer-selector">
             <input class="event__offer-checkbox  visually-hidden" id="${offerInputId}" type="checkbox" name="event-offer" ${isChecked ? 'checked' : ''} ${isDisabled ? 'disabled' : ''} value="${offer.id}">
             <label class="event__offer-label" for="${offerInputId}">
-              <span class="event__offer-title">${offer.title}</span>
+              <span class="event__offer-title">${he.encode(offer.title)}</span>
                 &plus;&euro;&nbsp;
               <span class="event__offer-price">${offer.price}</span>
             </label>
@@ -60,8 +61,8 @@ function createPointEditTemplate({
   const {isDisabled, isSaving, isDeleting} = point;
   const offersTemplate = availableOffers.map((offer) => createOfferEditTemplate(offer, point, formId, isDisabled)).join('');
   const typesTemplate = Object.values(PointType).map((type) => createTypeTemplate(type, point, formId)).join('');
-  const destinationsTemplate = destinations.map((city) => `<option value="${city.name}"></option>`).join('');
-  const picturesTemplate = destination.pictures.map((picture) => `<img class="event__photo" src="${picture.src}" alt="${picture.description}">`).join('');
+  const destinationsTemplate = destinations.map((city) => `<option value="${he.encode(city.name)}"></option>`).join('');
+  const picturesTemplate = destination.pictures.map((picture) => `<img class="event__photo" src="${he.encode(picture.src)}" alt="${he.encode(picture.description)}">`).join('');
   const offersSectionTemplate = availableOffers.length > 0 ? /* HTML */ `
   <section class="event__section  event__section--offers">
     <h3 class="event__section-title  event__section-title--offers">Offers</h3>
@@ -74,13 +75,19 @@ function createPointEditTemplate({
   const destinationSectionTemplate = destination.description.length > 0 || destination.pictures.length > 0 ? /* HTML */ `
   <section class="event__section  event__section--destination">
     <h3 class="event__section-title  event__section-title--destination">Destination</h3>
-    <p class="event__destination-description">${destination.description}</p>
+    <p class="event__destination-description">${he.encode(destination.description)}</p>
     <div class="event__photos-container">
       <div class="event__photos-tape">
         ${picturesTemplate}
       </div>
     </div>
   </section>` : '';
+  const detailsTemplate = offersSectionTemplate || destinationSectionTemplate
+    ? `<section class="event__details">
+      ${offersSectionTemplate}
+      ${destinationSectionTemplate}
+    </section>`
+    : '';
   const resetButtonText = getResetButtonText(isNewPoint, isDeleting);
   const rollupButtonTemplate = isNewPoint ? '' : /* HTML */ `<button class="${ROLLUP_BUTTON_CLASS}" type="button">
                     <span class="visually-hidden">Open event</span>
@@ -107,7 +114,7 @@ function createPointEditTemplate({
                     <label class="event__label  event__type-output" for="event-destination-${formId}">
                       ${point.type}
                     </label>
-                    <input class="event__input  event__input--destination" id="event-destination-${formId}" type="text" name="event-destination" value="${destination.name}" list="destination-list-${formId}" required ${isDisabled ? 'disabled' : ''}>
+                    <input class="event__input  event__input--destination" id="event-destination-${formId}" type="text" name="event-destination" value="${he.encode(destination.name)}" list="destination-list-${formId}" required ${isDisabled ? 'disabled' : ''}>
                     <datalist id="destination-list-${formId}">
                       ${destinationsTemplate}
                     </datalist>
@@ -133,10 +140,7 @@ function createPointEditTemplate({
                   <button class="event__reset-btn" type="reset" ${isDisabled ? 'disabled' : ''}>${resetButtonText}</button>
                   ${rollupButtonTemplate}
                 </header>
-                <section class="event__details">
-                ${offersSectionTemplate}
-                  ${destinationSectionTemplate}
-                </section>
+                ${detailsTemplate}
               </form>
             </li>`;
 }
