@@ -1,9 +1,10 @@
 import AbstractStatefulView from '../framework/view/abstract-stateful-view.js';
-import {humanizePointDateTime, capitalize} from '../utils.js';
+import {humanizePointDateTime, capitalize, convertUtcToPickerDate, convertPickerDateToUtc} from '../utils.js';
 import {PointType, BLANK_POINT, BLANK_DESTINATION, ROLLUP_BUTTON_CLASS} from '../const.js';
 import flatpickr from 'flatpickr';
 import 'flatpickr/dist/flatpickr.min.css';
 import he from 'he';
+import dayjs from 'dayjs';
 
 const DATEPICKER_OPTIONS = {
   dateFormat: 'd/m/y H:i',
@@ -99,7 +100,7 @@ function createPointEditTemplate({
                   <div class="event__type-wrapper">
                     <label class="event__type  event__type-btn" for="event-type-toggle-${formId}">
                       <span class="visually-hidden">Choose event type</span>
-                      <img class="event__type-icon" width="17" height="17" src="img/icons/${point.type}.png" alt="Event type icon">
+                      <img class="event__type-icon" width="17" height="17" src="img/icons/${he.encode(point.type)}.png" alt="Event type icon">
                     </label>
                     <input class="event__type-toggle  visually-hidden" id="event-type-toggle-${formId}" type="checkbox" ${isDisabled ? 'disabled' : ''}>
 
@@ -113,7 +114,7 @@ function createPointEditTemplate({
 
                   <div class="event__field-group  event__field-group--destination">
                     <label class="event__label  event__type-output" for="event-destination-${formId}">
-                      ${point.type}
+                      ${he.encode(point.type)}
                     </label>
                     <input class="event__input  event__input--destination" id="event-destination-${formId}" type="text" name="event-destination" value="${he.encode(destination.name)}" list="destination-list-${formId}" required ${isDisabled ? 'disabled' : ''}>
                     <datalist id="destination-list-${formId}">
@@ -229,7 +230,7 @@ class PointEditView extends AbstractStatefulView {
       this.element.querySelector('[name="event-start-time"]'),
       {
         ...DATEPICKER_OPTIONS,
-        defaultDate: this._state.dateFrom,
+        defaultDate: convertUtcToPickerDate(this._state.dateFrom),
         onChange: this.#dateFromChangeHandler,
       }
     );
@@ -237,8 +238,8 @@ class PointEditView extends AbstractStatefulView {
       this.element.querySelector('[name="event-end-time"]'),
       {
         ...DATEPICKER_OPTIONS,
-        defaultDate: this._state.dateTo,
-        minDate: this._state.dateFrom,
+        defaultDate: convertUtcToPickerDate(this._state.dateTo),
+        minDate: convertUtcToPickerDate(this._state.dateFrom),
         onChange: this.#dateToChangeHandler,
       }
     );
@@ -297,15 +298,19 @@ class PointEditView extends AbstractStatefulView {
   };
 
   #dateFromChangeHandler = ([userDate]) => {
+    const newDateFrom = convertPickerDateToUtc(userDate);
+    const isDateToBeforeDateFrom = dayjs(this._state.dateTo).isBefore(newDateFrom);
+
     this._setState({
-      dateFrom: userDate,
+      dateFrom: newDateFrom,
+      dateTo: isDateToBeforeDateFrom ? null : this._state.dateTo
     });
     this.#datepickerTo.set('minDate', userDate);
   };
 
   #dateToChangeHandler = ([userDate]) => {
     this._setState({
-      dateTo: userDate,
+      dateTo: convertPickerDateToUtc(userDate),
     });
   };
 

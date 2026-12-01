@@ -28,7 +28,7 @@ class FilterPresenter {
   }
 
   init() {
-    const prevFiltersView = this.#filtersView;
+    const previousFiltersView = this.#filtersView;
 
     this.#filtersView = new FiltersView({
       filters: this.filters,
@@ -36,13 +36,13 @@ class FilterPresenter {
       onFilterTypeChange: this.#handleFilterTypeChange
     });
 
-    if (prevFiltersView === null) {
+    if (previousFiltersView === null) {
       render(this.#filtersView, this.#filterContainer);
       return;
     }
 
-    replace(this.#filtersView, prevFiltersView);
-    remove(prevFiltersView);
+    replace(this.#filtersView, previousFiltersView);
+    remove(previousFiltersView);
   }
 
   #handleModelEvent = () => {
