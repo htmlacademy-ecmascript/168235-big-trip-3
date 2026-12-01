@@ -50,6 +50,123 @@ function createTypeTemplate(type, point, formId) {
           </div>`;
 }
 
+function createTypeFieldTemplate(point, formId, isDisabled) {
+  const typesTemplate = Object.values(PointType).map((type) => createTypeTemplate(type, point, formId)).join('');
+
+  return /* HTML */ `<div class="event__type-wrapper">
+    <label class="event__type  event__type-btn" for="event-type-toggle-${formId}">
+      <span class="visually-hidden">Choose event type</span>
+      <img class="event__type-icon" width="17" height="17" src="img/icons/${he.encode(point.type)}.png" alt="Event type icon">
+    </label>
+    <input class="event__type-toggle  visually-hidden" id="event-type-toggle-${formId}" type="checkbox" ${isDisabled ? 'disabled' : ''}>
+
+    <div class="event__type-list">
+      <fieldset class="event__type-group">
+        <legend class="visually-hidden">Event type</legend>
+        ${typesTemplate}
+      </fieldset>
+    </div>
+  </div>`;
+}
+
+function createDestinationFieldTemplate(type, destination, destinations, formId, isDisabled) {
+  const destinationsTemplate = destinations.map((city) => `<option value="${he.encode(city.name)}"></option>`).join('');
+
+  return /* HTML */ `<div class="event__field-group  event__field-group--destination">
+    <label class="event__label  event__type-output" for="event-destination-${formId}">
+      ${he.encode(type)}
+    </label>
+    <input class="event__input  event__input--destination" id="event-destination-${formId}" type="text" name="event-destination" value="${he.encode(destination.name)}" list="destination-list-${formId}" required ${isDisabled ? 'disabled' : ''}>
+    <datalist id="destination-list-${formId}">
+      ${destinationsTemplate}
+    </datalist>
+  </div>`;
+}
+
+function createDatesFieldTemplate(dateFrom, dateTo, formId, isDisabled) {
+  return /* HTML */ `<div class="event__field-group  event__field-group--time">
+    <label class="visually-hidden" for="event-start-time-${formId}">From</label>
+    <input class="event__input  event__input--time" id="event-start-time-${formId}" type="text" name="event-start-time" value="${humanizePointDateTime(dateFrom)}" ${isDisabled ? 'disabled' : ''}>
+    &mdash;
+    <label class="visually-hidden" for="event-end-time-${formId}">To</label>
+    <input class="event__input  event__input--time" id="event-end-time-${formId}" type="text" name="event-end-time" value="${humanizePointDateTime(dateTo)}" ${isDisabled ? 'disabled' : ''}>
+  </div>`;
+}
+
+function createPriceFieldTemplate(basePrice, formId, isDisabled) {
+  return /* HTML */ `<div class="event__field-group  event__field-group--price">
+    <label class="event__label" for="event-price-${formId}">
+      <span class="visually-hidden">Price</span>
+      &euro;
+    </label>
+    <input class="event__input  event__input--price" id="event-price-${formId}" type="text" name="event-price" value="${basePrice}" required pattern="[1-9][0-9]*" ${isDisabled ? 'disabled' : ''}>
+  </div>`;
+}
+
+function createButtonsTemplate({isNewPoint, isDisabled, isSaving, isDeleting}) {
+  const resetButtonText = getResetButtonText(isNewPoint, isDeleting);
+  const rollupButtonTemplate = isNewPoint ? '' : /* HTML */ `<button class="${ROLLUP_BUTTON_CLASS}" type="button">
+    <span class="visually-hidden">Open event</span>
+  </button>`;
+
+  return /* HTML */ `<button class="event__save-btn  btn  btn--blue" type="submit" ${isDisabled ? 'disabled' : ''}>${isSaving ? ButtonText.SAVING : ButtonText.SAVE}</button>
+  <button class="event__reset-btn" type="reset">${resetButtonText}</button>
+  ${rollupButtonTemplate}`;
+}
+
+function createOffersSectionTemplate(availableOffers, point, formId, isDisabled) {
+  if (availableOffers.length === 0) {
+    return '';
+  }
+
+  const offersTemplate = availableOffers.map((offer) => createOfferEditTemplate(offer, point, formId, isDisabled)).join('');
+
+  return /* HTML */ `<section class="event__section  event__section--offers">
+    <h3 class="event__section-title  event__section-title--offers">Offers</h3>
+
+    <div class="event__available-offers">
+      ${offersTemplate}
+    </div>
+  </section>`;
+}
+
+function createPhotosContainerTemplate(pictures) {
+  if (pictures.length === 0) {
+    return '';
+  }
+
+  const picturesTemplate = pictures.map((picture) => `<img class="event__photo" src="${he.encode(picture.src)}" alt="${he.encode(picture.description)}">`).join('');
+
+  return /* HTML */ `<div class="event__photos-container">
+    <div class="event__photos-tape">
+      ${picturesTemplate}
+    </div>
+  </div>`;
+}
+
+function createDestinationSectionTemplate(destination) {
+  if (destination.description.length === 0 && destination.pictures.length === 0) {
+    return '';
+  }
+
+  return /* HTML */ `<section class="event__section  event__section--destination">
+    <h3 class="event__section-title  event__section-title--destination">Destination</h3>
+    <p class="event__destination-description">${he.encode(destination.description)}</p>
+    ${createPhotosContainerTemplate(destination.pictures)}
+  </section>`;
+}
+
+function createDetailsTemplate(offersSectionTemplate, destinationSectionTemplate) {
+  if (!offersSectionTemplate && !destinationSectionTemplate) {
+    return '';
+  }
+
+  return /* HTML */ `<section class="event__details">
+    ${offersSectionTemplate}
+    ${destinationSectionTemplate}
+  </section>`;
+}
+
 function createPointEditTemplate({
   point,
   destinations,
@@ -60,91 +177,21 @@ function createPointEditTemplate({
   const isNewPoint = point.id === null;
   const formId = isNewPoint ? 'new' : point.id;
   const {isDisabled, isSaving, isDeleting} = point;
-  const offersTemplate = availableOffers.map((offer) => createOfferEditTemplate(offer, point, formId, isDisabled)).join('');
-  const typesTemplate = Object.values(PointType).map((type) => createTypeTemplate(type, point, formId)).join('');
-  const destinationsTemplate = destinations.map((city) => `<option value="${he.encode(city.name)}"></option>`).join('');
-  const picturesTemplate = destination.pictures.map((picture) => `<img class="event__photo" src="${he.encode(picture.src)}" alt="${he.encode(picture.description)}">`).join('');
-  const photosContainerTemplate = destination.pictures.length > 0 ? /* HTML */`<div class="event__photos-container">
-      <div class="event__photos-tape">
-        ${picturesTemplate}
-      </div>
-    </div>` : '';
-  const offersSectionTemplate = availableOffers.length > 0 ? /* HTML */ `
-  <section class="event__section  event__section--offers">
-    <h3 class="event__section-title  event__section-title--offers">Offers</h3>
+  const offersSectionTemplate = createOffersSectionTemplate(availableOffers, point, formId, isDisabled);
+  const destinationSectionTemplate = createDestinationSectionTemplate(destination);
 
-    <div class="event__available-offers">
-      ${offersTemplate}
-    </div>
-  </section>
-  ` : '';
-  const destinationSectionTemplate = destination.description.length > 0 || destination.pictures.length > 0 ? /* HTML */ `
-  <section class="event__section  event__section--destination">
-    <h3 class="event__section-title  event__section-title--destination">Destination</h3>
-    <p class="event__destination-description">${he.encode(destination.description)}</p>
-    ${photosContainerTemplate}
-  </section>` : '';
-  const detailsTemplate = offersSectionTemplate || destinationSectionTemplate
-    ? `<section class="event__details">
-      ${offersSectionTemplate}
-      ${destinationSectionTemplate}
-    </section>`
-    : '';
-  const resetButtonText = getResetButtonText(isNewPoint, isDeleting);
-  const rollupButtonTemplate = isNewPoint ? '' : /* HTML */ `<button class="${ROLLUP_BUTTON_CLASS}" type="button">
-                    <span class="visually-hidden">Open event</span>
-                  </button>`;
   return /* HTML */ `<li class="trip-events__item">
-              <form class="event event--edit" action="#" method="post">
-                <header class="event__header">
-                  <div class="event__type-wrapper">
-                    <label class="event__type  event__type-btn" for="event-type-toggle-${formId}">
-                      <span class="visually-hidden">Choose event type</span>
-                      <img class="event__type-icon" width="17" height="17" src="img/icons/${he.encode(point.type)}.png" alt="Event type icon">
-                    </label>
-                    <input class="event__type-toggle  visually-hidden" id="event-type-toggle-${formId}" type="checkbox" ${isDisabled ? 'disabled' : ''}>
-
-                    <div class="event__type-list">
-                      <fieldset class="event__type-group">
-                        <legend class="visually-hidden">Event type</legend>
-                        ${typesTemplate}
-                      </fieldset>
-                    </div>
-                  </div>
-
-                  <div class="event__field-group  event__field-group--destination">
-                    <label class="event__label  event__type-output" for="event-destination-${formId}">
-                      ${he.encode(point.type)}
-                    </label>
-                    <input class="event__input  event__input--destination" id="event-destination-${formId}" type="text" name="event-destination" value="${he.encode(destination.name)}" list="destination-list-${formId}" required ${isDisabled ? 'disabled' : ''}>
-                    <datalist id="destination-list-${formId}">
-                      ${destinationsTemplate}
-                    </datalist>
-                  </div>
-
-                  <div class="event__field-group  event__field-group--time">
-                    <label class="visually-hidden" for="event-start-time-${formId}">From</label>
-                    <input class="event__input  event__input--time" id="event-start-time-${formId}" type="text" name="event-start-time" value="${humanizePointDateTime(point.dateFrom)}" ${isDisabled ? 'disabled' : ''}>
-                    &mdash;
-                    <label class="visually-hidden" for="event-end-time-${formId}">To</label>
-                    <input class="event__input  event__input--time" id="event-end-time-${formId}" type="text" name="event-end-time" value="${humanizePointDateTime(point.dateTo)}" ${isDisabled ? 'disabled' : ''}>
-                  </div>
-
-                  <div class="event__field-group  event__field-group--price">
-                    <label class="event__label" for="event-price-${formId}">
-                      <span class="visually-hidden">Price</span>
-                      &euro;
-                    </label>
-                    <input class="event__input  event__input--price" id="event-price-${formId}" type="text" name="event-price" value="${point.basePrice}" required pattern="[1-9][0-9]*" ${isDisabled ? 'disabled' : ''}>
-                  </div>
-
-                  <button class="event__save-btn  btn  btn--blue" type="submit" ${isDisabled ? 'disabled' : ''}>${isSaving ? ButtonText.SAVING : ButtonText.SAVE}</button>
-                  <button class="event__reset-btn" type="reset">${resetButtonText}</button>
-                  ${rollupButtonTemplate}
-                </header>
-                ${detailsTemplate}
-              </form>
-            </li>`;
+    <form class="event event--edit" action="#" method="post">
+      <header class="event__header">
+        ${createTypeFieldTemplate(point, formId, isDisabled)}
+        ${createDestinationFieldTemplate(point.type, destination, destinations, formId, isDisabled)}
+        ${createDatesFieldTemplate(point.dateFrom, point.dateTo, formId, isDisabled)}
+        ${createPriceFieldTemplate(point.basePrice, formId, isDisabled)}
+        ${createButtonsTemplate({isNewPoint, isDisabled, isSaving, isDeleting})}
+      </header>
+      ${createDetailsTemplate(offersSectionTemplate, destinationSectionTemplate)}
+    </form>
+  </li>`;
 }
 
 class PointEditView extends AbstractStatefulView {
