@@ -14,7 +14,7 @@ const Message = {
   FAILED_LOAD: 'Failed to load latest route information'
 };
 const TimeLimit = {
-  LOWER_LIMIT: 350,
+  LOWER_LIMIT: 0,
   UPPER_LIMIT: 1000
 };
 
@@ -152,11 +152,11 @@ class TripPresenter {
 
     switch (actionType) {
       case UserAction.UPDATE_POINT:
-        this.#pointPresenters.get(update.id).setSaving();
+        this.#pointPresenters.get(update.id)?.setSaving();
         try {
           await this.#pointsModel.updatePoint(updateType, update);
         } catch (error) {
-          this.#pointPresenters.get(update.id).setAborting();
+          this.#pointPresenters.get(update.id)?.setAborting();
         }
         break;
       case UserAction.ADD_POINT:
@@ -168,11 +168,11 @@ class TripPresenter {
         }
         break;
       case UserAction.DELETE_POINT:
-        this.#pointPresenters.get(update.id).setDeleting();
+        this.#pointPresenters.get(update.id)?.setDeleting();
         try {
           await this.#pointsModel.deletePoint(updateType, update);
         } catch (error) {
-          this.#pointPresenters.get(update.id).setAborting();
+          this.#pointPresenters.get(update.id)?.setAborting();
         }
         break;
     }
