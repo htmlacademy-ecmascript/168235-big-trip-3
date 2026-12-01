@@ -46,6 +46,7 @@ class NewPointPresenter {
   }
 
   setSaving() {
+    document.removeEventListener('keydown', this.#escKeyDownHandler);
     this.#pointEditView.updateElement({
       isDisabled: true,
       isSaving: true
@@ -53,12 +54,17 @@ class NewPointPresenter {
   }
 
   setAborting() {
+    if (this.#pointEditView === null) {
+      return;
+    }
+
     const resetFormState = () => {
       this.#pointEditView.updateElement({
         isDisabled: false,
         isSaving: false,
         isDeleting: false
       });
+      document.addEventListener('keydown', this.#escKeyDownHandler);
     };
 
     this.#pointEditView.shake(resetFormState);

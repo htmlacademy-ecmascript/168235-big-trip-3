@@ -1,5 +1,8 @@
 import dayjs from 'dayjs';
+import utc from 'dayjs/plugin/utc';
 import {FilterType, SortType} from './const.js';
+
+dayjs.extend(utc);
 
 const DATE_FORMAT = 'MMM DD';
 const TIME_FORMAT = 'HH:mm';
@@ -11,7 +14,7 @@ const DURATION_PART_LENGTH = 2;
 const DURATION_PART_PAD_SYMBOL = '0';
 
 function formatMachineDateTime(date) {
-  return date ? dayjs(date).format(MACHINE_DATE_TIME_FORMAT) : '';
+  return date ? dayjs.utc(date).format(MACHINE_DATE_TIME_FORMAT) : '';
 }
 
 function capitalize(text) {
@@ -19,22 +22,30 @@ function capitalize(text) {
 }
 
 function humanizePointDate(date) {
-  return date ? dayjs(date).format(DATE_FORMAT) : '';
+  return date ? dayjs.utc(date).format(DATE_FORMAT) : '';
 }
 
 function humanizePointTime(date) {
-  return date ? dayjs(date).format(TIME_FORMAT) : '';
+  return date ? dayjs.utc(date).format(TIME_FORMAT) : '';
 }
 
 function humanizePointDateTime(date) {
-  return date ? dayjs(date).format(DATE_TIME_FORMAT) : '';
+  return date ? dayjs.utc(date).format(DATE_TIME_FORMAT) : '';
+}
+
+function convertUtcToPickerDate(date) {
+  return date ? dayjs(dayjs.utc(date).format(MACHINE_DATE_TIME_FORMAT)).toDate() : null;
+}
+
+function convertPickerDateToUtc(date) {
+  return date ? dayjs.utc(dayjs(date).format(MACHINE_DATE_TIME_FORMAT)).toDate() : null;
 }
 
 function formatDurationPart(value) {
   return String(value).padStart(DURATION_PART_LENGTH, DURATION_PART_PAD_SYMBOL);
 }
 
-function calcPointDuration(dateFrom, dateTo) {
+function formatPointDuration(dateFrom, dateTo) {
   const durationInMinutes = dayjs(dateTo).diff(dateFrom, 'minute');
   const minutes = durationInMinutes % MINUTES_IN_HOUR;
   const totalHours = Math.floor(durationInMinutes / MINUTES_IN_HOUR);
@@ -90,4 +101,4 @@ const sorting = {
   [SortType.PRICE]: (points) => [...points].sort(sortPointsByPrice),
 };
 
-export {formatMachineDateTime, capitalize, humanizePointDate, humanizePointTime, calcPointDuration, humanizePointDateTime, filter, sorting};
+export {formatMachineDateTime, capitalize, humanizePointDate, humanizePointTime, formatPointDuration, humanizePointDateTime, convertUtcToPickerDate, convertPickerDateToUtc, filter, sorting};

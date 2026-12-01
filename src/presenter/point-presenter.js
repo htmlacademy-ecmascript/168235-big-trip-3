@@ -30,8 +30,8 @@ class PointPresenter {
   init(point) {
     this.#point = point;
 
-    const prevPointView = this.#pointView;
-    const prevPointEditView = this.#pointEditView;
+    const previousPointView = this.#pointView;
+    const previousPointEditView = this.#pointEditView;
 
     const {destinations, offers} = this.#pointsModel;
     const destination = this.#pointsModel.getDestinationById(point.destination);
@@ -55,21 +55,21 @@ class PointPresenter {
       onRollupClick: this.#handleRollupClick
     });
 
-    if (prevPointView === null || prevPointEditView === null) {
+    if (previousPointView === null || previousPointEditView === null) {
       render(this.#pointView, this.#pointListContainer);
       return;
     }
 
     if (this.#mode === Mode.DEFAULT) {
-      replace(this.#pointView, prevPointView);
+      replace(this.#pointView, previousPointView);
     }
 
     if (this.#mode === Mode.EDITING) {
-      replace(this.#pointEditView, prevPointEditView);
+      replace(this.#pointEditView, previousPointEditView);
     }
 
-    remove(prevPointView);
-    remove(prevPointEditView);
+    remove(previousPointView);
+    remove(previousPointEditView);
   }
 
   destroy() {
@@ -87,6 +87,7 @@ class PointPresenter {
 
   setSaving() {
     if (this.#mode === Mode.EDITING) {
+      document.removeEventListener('keydown', this.#escKeyDownHandler);
       this.#pointEditView.updateElement({
         isDisabled: true,
         isSaving: true
@@ -96,6 +97,7 @@ class PointPresenter {
 
   setDeleting() {
     if (this.#mode === Mode.EDITING) {
+      document.removeEventListener('keydown', this.#escKeyDownHandler);
       this.#pointEditView.updateElement({
         isDisabled: true,
         isDeleting: true
@@ -110,6 +112,7 @@ class PointPresenter {
     }
 
     const resetFormState = () => {
+      document.addEventListener('keydown', this.#escKeyDownHandler);
       this.#pointEditView.updateElement({
         isDisabled: false,
         isSaving: false,
