@@ -12,6 +12,8 @@ const DATE_TIME_FORMAT = 'DD/MM/YY HH:mm';
 const MACHINE_DATE_TIME_FORMAT = 'YYYY-MM-DDTHH:mm';
 const DURATION_PART_LENGTH = 2;
 const DURATION_PART_PAD_SYMBOL = '0';
+const MAX_CITIES_IN_TITLE = 3;
+const TRIP_DATE_FORMAT = 'D MMM';
 
 function formatMachineDateTime(date) {
   return date ? dayjs.utc(date).format(MACHINE_DATE_TIME_FORMAT) : '';
@@ -101,4 +103,37 @@ const sorting = {
   [SortType.PRICE]: (points) => [...points].sort(sortPointsByPrice),
 };
 
-export {formatMachineDateTime, capitalize, humanizePointDate, humanizePointTime, formatPointDuration, humanizePointDateTime, convertUtcToPickerDate, convertPickerDateToUtc, filter, sorting};
+function getTripTitle(points, destinations) {
+  const cityNames = sorting[SortType.DAY](points).map((point) =>
+    destinations.find((destination) => destination.id === point.destination)?.name ?? ''
+  );
+
+  if (cityNames.length > MAX_CITIES_IN_TITLE) {
+    return `${cityNames[0]} — ... — ${cityNames[cityNames.length - 1]}`;
+  }
+
+  return cityNames.join(' — ');
+}
+
+function getTripDates(points) {
+  const sortedPoints = sorting[SortType.DAY](points);
+  const startDate = sortedPoints[0].dateFrom;
+  const endDate = sortedPoints[sortedPoints.length - 1].dateTo;
+
+  return `${dayjs.utc(startDate).format(TRIP_DATE_FORMAT)} — ${dayjs.utc(endDate).format(TRIP_DATE_FORMAT)}`;
+}
+
+function getPointCost(point, offers) {
+  const typeOffers = offers.find((group) => group.type === point.type)?.offers ?? [];
+  const selectedOffersCost = typeOffers
+    .filter((offer) => point.offers.includes(offer.id))
+    .reduce((sum, offer) => sum + offer.price, 0);
+
+  return point.basePrice + selectedOffersCost;
+}
+
+function getTripCost(points, offers) {
+  return points.reduce((sum, point) => sum + getPointCost(point, offers), 0);
+}
+
+export {formatMachineDateTime, capitalize, humanizePointDate, humanizePointTime, formatPointDuration, humanizePointDateTime, convertUtcToPickerDate, convertPickerDateToUtc, filter, sorting, getTripTitle, getTripDates, getTripCost};
